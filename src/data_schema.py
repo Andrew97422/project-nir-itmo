@@ -269,6 +269,7 @@ def build_individual(
     group_col: str = "group",
     deflate: bool = True,
     daily_aggregation: str = "sum",
+    require_all_axes: bool = True,
 ) -> pd.DataFrame:
     """
     Transform raw transactions into the per-client/per-day state vector frame.
@@ -279,7 +280,21 @@ def build_individual(
     2. attach/validate value category
     3. aggregate spend per (date, client, value) — sum or max
     4. log10 transform                  → coordinate on each value axis
-    5. pivot to wide form with columns (s, so, sr); missing axes → 0
+    5. pivot to wide form with columns (s, so, sr)
+    6. (require_all_axes=True) keep only (date, client) rows active in ALL three
+       value categories — the *diversified consumer* population on which the
+       activity norm x = ||(s, so, sr)|| is defined consistently across the
+       paper (Sections 5.3 and 5.4 share this definition). Rows missing any
+       axis are dropped rather than zero-filled, so x never collapses toward 0
+       for single-category spenders.
+
+    Parameters
+    ----------
+    require_all_axes : bool, default True
+        If True, only clients with non-missing (s, so, sr) on a given day are
+        retained (analogue of ``activity_for_date``'s dropna). If False, missing
+        axes are zero-filled (legacy behaviour, full population incl. partial
+        spenders).
 
     Returns
     -------
@@ -307,19 +322,25 @@ def build_individual(
     grouped[spend_col] = grouped[spend_col].clip(lower=1e-6)
     grouped["coord"] = np.log10(grouped[spend_col])
 
+    # Pivot WITHOUT zero-filling so we can distinguish "inactive in this axis"
+    # (missing) from a genuine zero coordinate.
     wide = grouped.pivot_table(
         index=[date_col, client_col],
         columns=value_col,
         values="coord",
-        fill_value=0.0,
     )
-    # Normalise column order/names to (s, so, sr).
+    # Ensure all three value axes exist as columns (NaN where wholly absent).
     for axis in VALUE_AXES:
         if axis not in wide.columns:
-            wide[axis] = 0.0
+            wide[axis] = np.nan
     wide = wide[list(VALUE_AXES)]
     wide.columns = list(AXIS_COLS)
     wide.index = wide.index.set_names(["date", "client"])
+    if require_all_axes:
+        # Diversified-consumer definition: keep only rows active in all 3 axes.
+        wide = wide.dropna(how="any")
+    else:
+        wide = wide.fillna(0.0)
     return wide.sort_index()
 
 
@@ -359,6 +380,7 @@ def build_individual_streaming(
     chunksize: Optional[int] = 1_000_000,
     deflate: bool = False,
     progress: bool = True,
+    require_all_axes: bool = True,
 ) -> pd.DataFrame:
     """Memory-safe ``individual`` builder for the full multi-file dataset.
 
@@ -402,17 +424,25 @@ def build_individual_streaming(
         raise ValueError("No usable transactions found across the provided files.")
 
     # Final log10 transform + pivot to (s, so, sr).
+    # No zero-fill at pivot time: a missing axis means the client was inactive in
+    # that value category that day, which is distinct from a zero coordinate.
     acc["amt"] = acc["amt"].clip(lower=1e-6)
     acc["coord"] = np.log10(acc["amt"])
     wide = acc.pivot_table(
-        index=["date", "client"], columns="value", values="coord", fill_value=0.0
+        index=["date", "client"], columns="value", values="coord"
     )
     for axis in VALUE_AXES:
         if axis not in wide.columns:
-            wide[axis] = 0.0
+            wide[axis] = np.nan
     wide = wide[list(VALUE_AXES)]
     wide.columns = list(AXIS_COLS)
     wide.index = wide.index.set_names(["date", "client"])
+    if require_all_axes:
+        # Diversified-consumer definition (consistent with build_individual and
+        # activity_for_date): keep only rows active in all three value axes.
+        wide = wide.dropna(how="any")
+    else:
+        wide = wide.fillna(0.0)
     return wide.sort_index()
 
 

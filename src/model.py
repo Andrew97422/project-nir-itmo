@@ -90,11 +90,41 @@ def evaluate_fit(x_data, y_data, model_type, params):
 
 
 # Parameter bounds for the modified Maxwell-Boltzmann model.
-# These ranges follow the original article: x0 in [0, 2], alpha in [1.5, 3.5],
-# beta in [0, 1]. B (amplitude) is kept positive and otherwise free.
 #   params order: [B, beta, x0, alpha]
+# beta in [0, 1], alpha in [1.5, 3.5] follow the original article and bound the
+# distribution to a physically meaningful shape.
+# x0 is the ACTIVITY THRESHOLD: it must lie strictly below the smallest observed
+# activity x (otherwise (x - x0) goes negative and the density is undefined).
+# Because activity x is the Euclidean norm of log10-coordinates (Eq. 1-2), x is
+# typically in the 4-7 range, NOT 0-2. A fixed x0 in [0, 2] is therefore on the
+# wrong scale and forces the optimizer to a non-physical corner. We make the x0
+# upper bound ADAPTIVE to the data via `modified_bounds(x_data)` below.
+# X0_UPPER_FRACTION: x0 may range up to this fraction of min(x_data), keeping the
+# threshold just below the lowest observed activity.
+X0_UPPER_FRACTION = 0.999
+# Fallback bounds (used only if x_data is unavailable); x0 upper kept loose.
 MODIFIED_BOUNDS = [(1e-6, None), (0.0, 1.0), (0.0, 2.0), (1.5, 3.5)]
 CLASSICAL_BOUNDS = [(1e-6, None), (1e-6, None)]
+
+
+def modified_bounds(x_data):
+    """Return data-adaptive bounds for the modified MB model.
+
+    The x0 (threshold) upper bound is set to X0_UPPER_FRACTION * min(x_data) so
+    that the threshold sits just below the smallest observed activity, which is
+    the physically correct constraint for a shifted distribution defined on
+    x > x0. beta and alpha bounds are unchanged.
+    """
+    import numpy as _np
+    x_arr = _np.asarray(x_data, dtype=float)
+    finite = x_arr[_np.isfinite(x_arr)]
+    if finite.size == 0:
+        x0_hi = 2.0
+    else:
+        x0_hi = float(finite.min()) * X0_UPPER_FRACTION
+        if not _np.isfinite(x0_hi) or x0_hi <= 0:
+            x0_hi = 2.0
+    return [(1e-6, None), (0.0, 1.0), (0.0, x0_hi), (1.5, 3.5)]
 
 
 # Builds a set of starting points spanning the parameter ranges so that the
@@ -126,7 +156,10 @@ def _starting_points(model_type):
 # Returns the optimal parameters for the model based on the chosen method.
 def fit_methods(x_data, y_data, method, model_type='modified'):
     if model_type == 'modified':
-        bounds = MODIFIED_BOUNDS
+        # Data-adaptive bounds: x0 upper edge tracks min(x_data) (see
+        # modified_bounds docstring). Falls back to fixed MODIFIED_BOUNDS only
+        # if the data are degenerate.
+        bounds = modified_bounds(x_data)
         model_func = mod_maxwell_boltzmann
     elif model_type == 'classical':
         bounds = CLASSICAL_BOUNDS
@@ -136,6 +169,16 @@ def fit_methods(x_data, y_data, method, model_type='modified'):
 
     starts = _starting_points(model_type)
     n_params = len(bounds)
+
+    # Clip multi-start seeds inside the (possibly adaptive) bounds so the x0
+    # starting values respect the data-driven upper edge.
+    if model_type == 'modified':
+        x0_hi = bounds[2][1]
+        starts = [
+            [s[0], s[1], min(s[2], x0_hi), s[3]] for s in starts
+        ]
+        # Add a seed near the threshold edge to help convergence there.
+        starts.append([0.5, 0.5, x0_hi * 0.9, 2.0])
 
     if method == 'mle':
         if model_type == 'modified':

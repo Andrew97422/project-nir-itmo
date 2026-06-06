@@ -10,16 +10,20 @@ raw transaction CSVs into the ``individual`` structure consumed by
         MultiIndex = (date: datetime64, client: int)
         Columns    = ['s', 'so', 'sr']  (log10 spend per value axis, per day)
 
-Column schema of the raw CSV (provided by the project owner)
-------------------------------------------------------------
-client : int    anonymized client id
-card   : int    payment-card id
-date   : str    transaction date  (parsed to datetime)
-amt    : float  transaction amount (monetary units)
-mcc    : int    Merchant Category Code
-group  : str    food/travel/fun/outfit/health/dwelling/nonfood/
-                telecom/misc/remote/kids/beauty/charity
-value  : str    survival / socialization / self_realization
+Real raw-export schema (bank transaction CSVs)
+----------------------------------------------
+The project owner's files (transactN_MK.csv for D2; transact_18_22.csv for D1)
+use the bank's original column names. The relevant ones are:
+
+    CustomerKey : int    anonymized client id          -> client
+    CARD        : int    payment-card id               -> card
+    DATE        : str    transaction date (YYYY-MM-DD) -> date
+    AMOUNT_EQ   : float  RUB-equivalent amount          -> amt
+    MCC         : int    Merchant Category Code         -> mcc
+
+The raw files do NOT carry group/value columns; those are derived from MCC via
+``mcc_mapping.csv`` (columns: mcc, group, value). Use :func:`load_individual_real`
+as the single entry point for these files.
 
 Value-category mapping
 ----------------------
@@ -27,9 +31,8 @@ survival       : food, outfit, health, dwelling
 socialization  : travel, nonfood, telecom, misc, remote
 self_realization : fun, kids, beauty, charity
 
-The module is import-safe (no side effects) and works whether or not the real
-CSVs are present: if they are missing you can still develop and test every
-notebook end-to-end on ``make_synthetic_transactions``.
+The synthetic generator (``make_synthetic_*``) is retained only for offline
+unit testing of this module; production notebooks load the real CSVs.
 """
 
 from __future__ import annotations
@@ -71,6 +74,38 @@ GROUP_TO_VALUE: Dict[str, str] = {
 }
 
 VALUE_AXES: Tuple[str, str, str] = ("survival", "socialization", "self_realization")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Real-file column aliases
+# ─────────────────────────────────────────────────────────────────────────────
+# The raw transaction exports (transactN_MK.csv, transact_18_22.csv) use the
+# bank's original column names. We map them onto the canonical schema
+# (client/card/date/amt/mcc) so the rest of the pipeline is source-agnostic.
+# Keys are lower-cased; matching is case-insensitive.
+COLUMN_ALIASES: Dict[str, str] = {
+    # client id
+    "customerkey": "client",
+    "customer_id": "client",
+    "client": "client",
+    "client_id": "client",
+    # card id
+    "card": "card",
+    "card_id": "card",
+    # date
+    "date": "date",
+    "trans_date": "date",
+    # amount — AMOUNT_EQ is the RUB-equivalent amount, the right field to use
+    "amount_eq": "amt",
+    "amt": "amt",
+    "amount": "amt",
+    "pay_amt": "pay_amt",   # original currency amount (kept, not used by default)
+    # merchant category code
+    "mcc": "mcc",
+}
+
+# Columns we actually need downstream; everything else is dropped on load to
+# keep memory low on the multi-GB files.
+CANONICAL_KEEP: Tuple[str, ...] = ("client", "card", "date", "amt", "mcc")
 
 # Short column names used inside ``individual`` (match model.py's (s, so, sr)).
 VALUE_TO_AXIS: Dict[str, str] = {
@@ -142,6 +177,59 @@ def adjust_for_inflation(
 # ─────────────────────────────────────────────────────────────────────────────
 # Raw CSV → individual state vectors
 # ─────────────────────────────────────────────────────────────────────────────
+
+def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Rename real-file columns to the canonical schema via COLUMN_ALIASES.
+
+    Matching is case-insensitive. Columns with no alias are left untouched so
+    that, e.g., an already-canonical ``group``/``value`` column survives.
+    """
+    rename: Dict[str, str] = {}
+    for col in df.columns:
+        key = str(col).strip().lower()
+        if key in COLUMN_ALIASES:
+            rename[col] = COLUMN_ALIASES[key]
+    return df.rename(columns=rename)
+
+
+def load_mcc_mapping(path: str) -> pd.DataFrame:
+    """Load mcc_mapping.csv (columns: mcc, group, value) as a lookup frame.
+
+    Returns a DataFrame indexed by integer ``mcc`` with ``group`` and ``value``
+    columns, both lower-cased and stripped.
+    """
+    m = pd.read_csv(path)
+    m.columns = [c.strip().lower() for c in m.columns]
+    if not {"mcc", "group", "value"}.issubset(m.columns):
+        raise KeyError(
+            f"mcc_mapping must have columns mcc/group/value, got {list(m.columns)}"
+        )
+    m["mcc"] = pd.to_numeric(m["mcc"], errors="coerce").astype("Int64")
+    m["group"] = m["group"].astype(str).str.strip().str.lower()
+    m["value"] = m["value"].astype(str).str.strip().str.lower()
+    return m.dropna(subset=["mcc"]).set_index("mcc")[["group", "value"]]
+
+
+def attach_value_from_mcc(
+    df: pd.DataFrame,
+    mcc_map: pd.DataFrame,
+    mcc_col: str = "mcc",
+) -> pd.DataFrame:
+    """Derive ``group`` and ``value`` columns from MCC using the mapping table.
+
+    Rows whose MCC is absent from the mapping get value 'unmapped' and are
+    dropped by build_individual's value filter.
+    """
+    out = df.copy()
+    out[mcc_col] = pd.to_numeric(out[mcc_col], errors="coerce").astype("Int64")
+    out["group"] = out[mcc_col].map(mcc_map["group"])
+    out["value"] = out[mcc_col].map(mcc_map["value"])
+    # Fall back to the built-in group→value map if the table lacked a value.
+    missing_val = out["value"].isna() & out["group"].notna()
+    out.loc[missing_val, "value"] = out.loc[missing_val, "group"].map(GROUP_TO_VALUE)
+    out["value"] = out["value"].fillna("unmapped")
+    return out
+
 
 def attach_value_category(
     df: pd.DataFrame,
@@ -291,9 +379,161 @@ def load_individual_from_csv(
     nrows: Optional[int] = None,
     **build_kwargs,
 ) -> pd.DataFrame:
-    """Convenience: raw CSV path → ``individual`` frame in one call."""
+    """Convenience: raw CSV path → ``individual`` frame in one call.
+
+    Assumes the CSV already uses the canonical schema (client/card/date/amt/
+    group or value). For the bank's raw exports use :func:`load_real_transactions`
+    instead, which handles column aliases and MCC→value mapping.
+    """
     raw = load_raw_csv(path, nrows=nrows)
     return build_individual(raw, dataset_id=dataset_id, deflate=deflate, **build_kwargs)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Real bank-export loaders (transactN_MK.csv, transact_18_22.csv)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def load_real_transactions(
+    path: str,
+    mcc_map: pd.DataFrame,
+    *,
+    clients: Optional[Iterable[int]] = None,
+    nrows: Optional[int] = None,
+    chunksize: Optional[int] = 1_000_000,
+    usecols_extra: Iterable[str] = (),
+) -> pd.DataFrame:
+    """Load a raw bank-export CSV into the canonical transaction schema.
+
+    Handles the real files (e.g. transact0_1K.csv, transact_18_22.csv):
+      * renames CustomerKey/AMOUNT_EQ/DATE/MCC/CARD → client/amt/date/mcc/card,
+      * keeps only the columns the model needs (low memory on multi-GB files),
+      * attaches group/value from the MCC mapping table,
+      * reads in chunks so 1–6 GB files stream without exhausting RAM.
+
+    Parameters
+    ----------
+    path : str
+        Path to the raw transaction CSV.
+    mcc_map : pd.DataFrame
+        Output of :func:`load_mcc_mapping`.
+    clients : iterable of int, optional
+        If given, keep only these client ids (handy for sampling a subset out
+        of a huge file without loading everything first).
+    nrows : int, optional
+        Cap on total rows read (debug / quick tests).
+    chunksize : int, optional
+        Rows per chunk. Set to None to read in one shot (small files only).
+    usecols_extra : iterable of str
+        Extra raw column names to retain (rarely needed).
+
+    Returns
+    -------
+    pd.DataFrame with columns client, card, date, amt, mcc, group, value.
+    """
+    client_set = set(int(c) for c in clients) if clients is not None else None
+
+    # Discover the header so we only request columns that actually exist and
+    # can build a precise usecols list (massively reduces I/O on wide files).
+    header = pd.read_csv(path, nrows=0)
+    canon_by_raw: Dict[str, str] = {}
+    for col in header.columns:
+        key = str(col).strip().lower()
+        if key in COLUMN_ALIASES:
+            canon_by_raw[col] = COLUMN_ALIASES[key]
+    # Which raw columns map onto something we keep?
+    wanted_canon = set(CANONICAL_KEEP) | set(usecols_extra)
+    raw_usecols = [raw for raw, canon in canon_by_raw.items() if canon in wanted_canon]
+    if not any(canon_by_raw.get(c) == "client" for c in raw_usecols):
+        raise KeyError(
+            f"No client-id column found in {path}. "
+            f"Columns seen: {list(header.columns)[:12]}..."
+        )
+
+    def _process(chunk: pd.DataFrame) -> pd.DataFrame:
+        chunk = normalize_columns(chunk)
+        # Coerce types and drop unusable rows early.
+        chunk["client"] = pd.to_numeric(chunk["client"], errors="coerce")
+        chunk["amt"] = pd.to_numeric(chunk["amt"], errors="coerce")
+        chunk = chunk.dropna(subset=["client", "amt", "date"])
+        chunk["client"] = chunk["client"].astype("int64")
+        if client_set is not None:
+            chunk = chunk[chunk["client"].isin(client_set)]
+        if chunk.empty:
+            return chunk
+        chunk = attach_value_from_mcc(chunk, mcc_map)
+        keep = [c for c in ("client", "card", "date", "amt", "mcc", "group", "value")
+                if c in chunk.columns]
+        return chunk[keep]
+
+    read_kw = dict(usecols=raw_usecols, nrows=nrows)
+    if chunksize:
+        parts: List[pd.DataFrame] = []
+        seen = 0
+        for chunk in pd.read_csv(path, chunksize=chunksize, **read_kw):
+            parts.append(_process(chunk))
+            seen += len(chunk)
+            if nrows is not None and seen >= nrows:
+                break
+        df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+    else:
+        df = _process(pd.read_csv(path, **read_kw))
+    return df
+
+
+def load_individual_real(
+    path: str,
+    mcc_map_path: str,
+    dataset_id: Optional[str] = None,
+    *,
+    clients: Optional[Iterable[int]] = None,
+    nrows: Optional[int] = None,
+    chunksize: Optional[int] = 1_000_000,
+    deflate: bool = False,
+) -> pd.DataFrame:
+    """One-call helper: raw bank CSV + mcc_mapping.csv → ``individual`` frame.
+
+    Example
+    -------
+    >>> mcc = load_mcc_mapping("data/mcc_mapping.csv")
+    >>> ind = load_individual_real("data/transact0_1K.csv",
+    ...                            "data/mcc_mapping.csv",
+    ...                            dataset_id=DATASET_2)
+    """
+    mcc_map = load_mcc_mapping(mcc_map_path)
+    tx = load_real_transactions(
+        path, mcc_map, clients=clients, nrows=nrows, chunksize=chunksize
+    )
+    if tx.empty:
+        raise ValueError(f"No usable transactions loaded from {path}.")
+    return build_individual(tx, dataset_id=dataset_id, deflate=deflate)
+
+
+def sample_client_ids(
+    path: str,
+    n_clients: int,
+    *,
+    client_col_aliases: Tuple[str, ...] = ("CustomerKey", "customer_id", "client"),
+    scan_rows: int = 2_000_000,
+    seed: int = 42,
+) -> List[int]:
+    """Return up to ``n_clients`` distinct client ids found in the first
+    ``scan_rows`` rows of a file — a cheap way to pick a sample subset from a
+    huge export without reading it whole.
+    """
+    header = pd.read_csv(path, nrows=0)
+    col = next(
+        (c for c in header.columns
+         if str(c).strip().lower() in {a.lower() for a in client_col_aliases}),
+        None,
+    )
+    if col is None:
+        raise KeyError(f"No client column among {client_col_aliases} in {path}")
+    ids = pd.read_csv(path, usecols=[col], nrows=scan_rows)[col]
+    ids = pd.to_numeric(ids, errors="coerce").dropna().astype("int64").unique()
+    rng = np.random.default_rng(seed)
+    if len(ids) > n_clients:
+        ids = rng.choice(ids, size=n_clients, replace=False)
+    return sorted(int(i) for i in ids)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

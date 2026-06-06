@@ -323,6 +323,99 @@ def build_individual(
     return wide.sort_index()
 
 
+def _daily_spend_agg(
+    df: pd.DataFrame,
+    *,
+    client_col: str = "client",
+    date_col: str = "date",
+    spend_col: str = "amt",
+    value_col: str = "value",
+) -> pd.DataFrame:
+    """Sum spend per (date, client, value) for one transaction frame.
+
+    This is the *additive* intermediate the streaming builder accumulates across
+    files. Sum-of-spend is additive across files; the log10 transform is applied
+    only once at the very end (see :func:`build_individual_streaming`).
+    """
+    work = attach_value_category(df, value_col=value_col)
+    work = work[work[value_col].isin(VALUE_AXES)]
+    if work.empty:
+        return work.iloc[0:0][[date_col, client_col, value_col, spend_col]]
+    work = work.copy()
+    work[date_col] = pd.to_datetime(work[date_col])
+    return (
+        work.groupby([date_col, client_col, value_col], observed=True)[spend_col]
+        .sum()
+        .reset_index()
+    )
+
+
+def build_individual_streaming(
+    files: Iterable[str],
+    mcc_map: pd.DataFrame,
+    dataset_id: Optional[str] = None,
+    *,
+    clients: Optional[Iterable[int]] = None,
+    chunksize: Optional[int] = 1_000_000,
+    deflate: bool = False,
+    progress: bool = True,
+) -> pd.DataFrame:
+    """Memory-safe ``individual`` builder for the full multi-file dataset.
+
+    Instead of concatenating every raw transaction file (tens of GB) it processes
+    one file at a time, reduces each to the additive per-(date, client, value)
+    spend aggregate, and keeps only the running sum. Only after all files are
+    consumed does it apply the log10 transform and pivot to (s, so, sr). RAM stays
+    proportional to the number of *distinct* (date, client, value) keys, not to
+    the raw row count.
+
+    Note: inflation deflation (``deflate=True``) is applied per file before
+    aggregation; the default for the bank exports is ``deflate=False``.
+    """
+    files = list(files)
+    acc: Optional[pd.DataFrame] = None
+    for k, fp in enumerate(files, 1):
+        if progress:
+            print(f"  [{k}/{len(files)}] {os.path.basename(fp)} …", flush=True)
+        tx = load_real_transactions(fp, mcc_map, clients=clients, chunksize=chunksize)
+        if tx.empty:
+            continue
+        if deflate and dataset_id is not None and dataset_id in inflation_datasets:
+            tx = adjust_for_inflation(tx, dataset_id, amt_col="amt", date_col="date")
+            spend = "amt_real"
+        else:
+            spend = "amt"
+        part = _daily_spend_agg(tx, spend_col=spend)
+        part = part.rename(columns={spend: "amt"})
+        if part.empty:
+            continue
+        if acc is None:
+            acc = part
+        else:
+            acc = (
+                pd.concat([acc, part], ignore_index=True)
+                .groupby(["date", "client", "value"], observed=True)["amt"]
+                .sum()
+                .reset_index()
+            )
+    if acc is None or acc.empty:
+        raise ValueError("No usable transactions found across the provided files.")
+
+    # Final log10 transform + pivot to (s, so, sr).
+    acc["amt"] = acc["amt"].clip(lower=1e-6)
+    acc["coord"] = np.log10(acc["amt"])
+    wide = acc.pivot_table(
+        index=["date", "client"], columns="value", values="coord", fill_value=0.0
+    )
+    for axis in VALUE_AXES:
+        if axis not in wide.columns:
+            wide[axis] = 0.0
+    wide = wide[list(VALUE_AXES)]
+    wide.columns = list(AXIS_COLS)
+    wide.index = wide.index.set_names(["date", "client"])
+    return wide.sort_index()
+
+
 def activity_series(individual: pd.DataFrame) -> pd.Series:
     """Euclidean norm ||s, so, sr|| per (date, client) — the activity x."""
     return pd.Series(

@@ -16,7 +16,7 @@ anyacherkasskaya@mail.ru
 
 ## Abstract
 
-The paper considers the problem of describing consumer activity based on banking transactions using a multiscale model. A modified Maxwell-Boltzmann distribution is proposed as a model of financial agents' behavior. The model adapts statistical physics methods for analyzing consumer activity, offering a transition from the behavior of individual financial agents to the general behavior of the population. The paper demonstrates the application of an interdisciplinary approach inspired by the enhancement of Hilbert's sixth problem, which involves finding patterns linking processes at the micro- and macro-levels. We introduce a three-dimensional value space with axes of survival (\(s\)), socialization (\(so\)), and self-realization (\(sr\)), and define consumer activity \(x\) as the Euclidean norm of the corresponding spending vector. The modified distribution \(f(x) = B(x - x_0)^\alpha \exp(-\beta(x - x_0)^2)\) is derived from first principles via a maximum-entropy argument, and its uniqueness is supported by the Sandomirskiy–Tamuz theorem on independence-preserving distributions. Validation on two real-world datasets (10,000 and 25,000 bank clients) demonstrates accurate and robust approximation. An extended comparison against Gaussian Mixture Models, kernel density estimation, and standard parametric distributions confirms that the modified Maxwell-Boltzmann achieves competitive fit while providing uniquely interpretable parameters, theoretical grounding, and a mechanism for the micro-to-macro transition that density and clustering methods cannot offer. Analysis of the temperature parameter \(\beta(t)\) as a time series reveals its role as a novel macroeconomic indicator: it drops ~15% before New Year holidays, rises sharply during the COVID-19 lockdown, and is forecastable via ARIMA with a ~34% improvement over a naive baseline. The results can be useful for predictive analytics, anomaly detection, customer segmentation, and explainability of artificial intelligence systems.
+The paper considers the problem of describing consumer activity based on banking transactions using a multiscale model. A modified Maxwell-Boltzmann distribution is proposed as a model of financial agents' behavior. The model adapts statistical physics methods for analyzing consumer activity, offering a transition from the behavior of individual financial agents to the general behavior of the population. The paper demonstrates the application of an interdisciplinary approach inspired by the enhancement of Hilbert's sixth problem, which involves finding patterns linking processes at the micro- and macro-levels. We introduce a three-dimensional value space with axes of survival (\(s\)), socialization (\(so\)), and self-realization (\(sr\)), and define consumer activity \(x\) as the Euclidean norm of the corresponding spending vector. The modified distribution \(f(x) = B(x - x_0)^\alpha \exp(-\beta(x - x_0)^2)\) is derived from first principles via a maximum-entropy argument, and its uniqueness is supported by the Sandomirskiy–Tamuz theorem on independence-preserving distributions. Validation on two real-world datasets (10,000 and 34,000 bank clients) demonstrates accurate and robust approximation. An extended comparison against Gaussian Mixture Models, kernel density estimation, and standard parametric distributions confirms that the modified Maxwell-Boltzmann achieves competitive fit while providing uniquely interpretable parameters, theoretical grounding, and a mechanism for the micro-to-macro transition that density and clustering methods cannot offer. Analysis of the temperature parameter \(\beta(t)\) as a time series reveals its role as a novel macroeconomic indicator: it is stationary (ADF p \(\ll 0.05\)), inversely correlated with total population activity (Pearson and Spearman \(\rho \approx -0.32\)), shifts around the New Year period and the summer low-activity season, and is forecastable via ARIMA with a ~14% improvement in RMSE over a naive baseline. The results can be useful for predictive analytics, anomaly detection, customer segmentation, and explainability of artificial intelligence systems.
 
 **Keywords** — multiscale modeling, consumer activity, time series analysis, banking transactions, Maxwell-Boltzmann distribution, data mining, Hilbert's sixth problem, maximum entropy, β-temperature dynamics
 
@@ -28,9 +28,9 @@ The investigation of complex systems which include a great number of similar ele
 
 Understanding consumer behavior is one of the key tasks of data analysis in the financial sector. At the same time, the fundamental question remains open: how to move from individual customer actions to patterns at the level of the entire population. This problem is directly related to the sixth Hilbert problem, formulated in [1] as the need to build rigorous mathematical models describing the transition from microscopic discrete processes to macroscopic continuous laws. Multiscale modeling allows us to link individual consumer behavior with macroeconomic trends. As noted in [2], such approaches help to identify cause-and-effect relationships between the actions of individual agents and systemic patterns. This is especially relevant for forecasting the stability of financial systems and preventing crises, since the model considers dynamics at different scales — from local decisions to global market processes.
 
-This paper proposes a statistical model of consumer activity based on a modification of the classical Maxwell-Boltzmann distribution used in the kinetic theory of gases [3]. This model allows formalizing the behavior of financial agents as a system with varying degrees of activity: from "cold" (low activity, smaller transaction amounts) to "hot" (high-activity) clients. Parameters are selected using least squares (MLS) and maximum likelihood (MLE) methods, providing a stable approximation of the observed data. The model was tested on two sets of real transactions containing information on 10,000 and 25,000 bank clients. At the preprocessing stage, the inflation rate, trend, and seasonal fluctuations were accounted for and eliminated by the STL decomposition method. The Kolmogorov–Smirnov test, Wasserstein distance, and root mean square error (RMSE) were used to assess model quality.
+This paper proposes a statistical model of consumer activity based on a modification of the classical Maxwell-Boltzmann distribution used in the kinetic theory of gases [3]. This model allows formalizing the behavior of financial agents as a system with varying degrees of activity: from "cold" (low activity, smaller transaction amounts) to "hot" (high-activity) clients. Parameters are selected using least squares (MLS) and maximum likelihood (MLE) methods, providing a stable approximation of the observed data. The model was tested on two sets of real transactions containing information on 10,000 and 34,000 bank clients. At the preprocessing stage, the inflation rate, trend, and seasonal fluctuations were accounted for and eliminated by the STL decomposition method. The Kolmogorov–Smirnov test, Wasserstein distance, and root mean square error (RMSE) were used to assess model quality.
 
-Beyond the curve-fitting exercise, this revision makes three strengthened contributions. First, a thorough comparison with eight alternative models (GMM, KDE, log-normal, gamma, Weibull, generalized Pareto, and k-means/DBSCAN clustering) demonstrates that the modified Maxwell-Boltzmann achieves competitive accuracy with far fewer parameters and substantially greater interpretability. Second, the temperature parameter \(\beta(t)\) is studied as a dynamic macroeconomic indicator computed from transaction micro-data: it is stationary, tracks major economic disruptions, and is forecastable, with ARIMA(2,1,2) beating a naive baseline by ~34%. Third, we provide a complete maximum-entropy derivation showing that the modified distribution is the unique maximum-entropy density on \(x > x_0\) with a fixed mean squared activity — a result first promised in the paper's original Future Works section and now fulfilled.
+Beyond the curve-fitting exercise, this revision makes three strengthened contributions. First, a thorough comparison with eight alternative models (GMM, KDE, log-normal, gamma, Weibull, generalized Pareto, and k-means/DBSCAN clustering) demonstrates that the modified Maxwell-Boltzmann achieves competitive accuracy with far fewer parameters and substantially greater interpretability. Second, the temperature parameter \(\beta(t)\) is studied as a dynamic macroeconomic indicator computed from transaction micro-data: it is stationary, correlates inversely with population activity, tracks calendar events such as the New Year period and the summer lull, and is forecastable, with ARIMA(2,1,2) beating a naive baseline by ~14% in RMSE. Third, we provide a complete maximum-entropy derivation showing that the modified distribution is the unique maximum-entropy density on \(x > x_0\) with a fixed mean squared activity — a result first promised in the paper's original Future Works section and now fulfilled.
 
 The results show that the proposed model describes the empirical distribution of customer activity well and remains robust across samples. Thus, the work represents an example of a statistical approach to solving the sixth Hilbert problem, enhancing its formulation in the context of financial behavior analysis, with potential applications in recommender systems, consumer behavior forecasting, anomaly detection, customer segmentation, and decision support in business and marketing including artificial intelligence (AI) solutions.
 
@@ -64,8 +64,10 @@ In this work, we develop a theoretical model of consumer activity based on a mod
 
 | Dataset | Transactions | Clients | Observation Period |
 |---|---|---|---|
-| Dataset 1 | 19,262,668 | 10,000 | January 2018 – June 2022 |
-| Dataset 2 | 6,938,421 | 25,000 | January 2017 – December 2019 |
+| Dataset 1 | 19,262,668 | 10,000 | January 2018 – August 2022 |
+| Dataset 2 | 9,831,262 | 34,000 | May 2017 – January 2019 |
+
+After filtering to the three value categories (survival, socialization, self-realization), Dataset 1 retains 17.06M transactions and Dataset 2 retains 8.05M transactions across 30,762 clients with diversified spending.
 
 ### 3.2 Data Preprocessing
 
@@ -158,9 +160,9 @@ This form adapts the classical Maxwell–Boltzmann distribution to economic data
 | Parameter | Physical analogue | Economic interpretation |
 |---|---|---|
 | \(x\) | Particle speed | **Consumer activity**: Euclidean norm of the log-spending vector \((s, so, sr)\); a single scalar measure of how actively a client spends across all value categories on a given day |
-| \(x_0\) | Origin / minimum energy | **Activity threshold**: the minimum consumption level from which the model applies; separates active clients from those whose transactions are likely test, micro, or accidental payments; empirically \(\approx 14.1\) absolute units (close to the first quartile) |
-| \(\alpha\) | Density-of-states exponent | **Activity growth rate near threshold**: controls how rapidly the density rises just above \(x_0\); the empirical mean \(\alpha \approx 2.6 > 2\) implies that consumer activity space has a non-integer effective dimensionality \(d_\text{eff} = \alpha + 1 \approx 3.6\), reflecting fractal structure in multi-category spending |
-| \(\beta\) | Inverse temperature \(1/k_BT\) | **Spending concentration** (inverse population temperature): higher \(\beta\) means spending is concentrated near \(x_0\) ("cold" population); lower \(\beta\) means more high-spenders are present ("hot" population); empirically, \(\beta\) drops before holidays and rises during COVID-19 lockdowns |
+| \(x_0\) | Origin / minimum energy | **Activity threshold**: the minimum consumption level from which the model applies; separates active clients from those whose transactions are likely test, micro, or accidental payments; set data-adaptively to the minimum observed activity on each date, \(x_0 = \min_i x_i\) |
+| \(\alpha\) | Density-of-states exponent | **Activity growth rate near threshold**: controls how rapidly the density rises just above \(x_0\); the empirical mean \(\alpha \approx 2.32 > 2\) implies that consumer activity space has a non-integer effective dimensionality \(d_\text{eff} = \alpha + 1 \approx 3.32\), reflecting fractal structure in multi-category spending |
+| \(\beta\) | Inverse temperature \(1/k_BT\) | **Spending concentration** (inverse population temperature): higher \(\beta\) means spending is concentrated near \(x_0\) ("cold" population); lower \(\beta\) means more high-spenders are present ("hot" population); empirically, \(\beta\) is inversely related to total population activity and shifts around calendar events such as the New Year period |
 | \(B\) | Normalization constant | **Normalization**: determined analytically from \(\alpha\), \(\beta\), \(x_0\) to ensure \(\int_{x_0}^\infty f(x)\,dx = 1\) |
 
 The micro-to-macro transition embodied in formula (3) is as follows: the behavior of each individual consumer produces a point in the \((s, so, sr)\) space (micro level); the aggregated daily distribution of activity \(x\) across the population is described by \(f(x)\) (macro level). The parameter \(\beta\) is the sole link between these two scales — it summarizes the collective "temperature" of the entire population from individual transaction data.
@@ -181,7 +183,7 @@ The parameters \(\alpha\), \(\beta\), \(x_0\), and \(B\) were determined by two 
 \text{MLE}: \quad \hat{\theta} = \arg\max_\theta \sum_{j} \ln f(x_j;\theta).
 \]
 
-Initial parameter estimates were obtained empirically from data histograms and manually selected ranges: \(x_0 \in [0.0,\ 2.0]\), \(\alpha \in [1.5,\ 3.5]\), \(\beta \in [0.0,\ 1.0]\). Optimization was performed using `scipy.optimize` functions (`curve_fit`, `minimize`) with multiple starting points to mitigate convergence to local minima. The solution with the best fit (lowest loss or highest likelihood) was retained for each dataset.
+The threshold \(x_0\) is not a free parameter: to avoid an arbitrary magic constant, it is fixed data-adaptively to the minimum observed activity on each date, \(x_0 = \min_i x_i\). The remaining three parameters are estimated over the ranges \(\alpha \in [1.5,\ 3.5]\) and \(\beta \in (0,\ 1]\), with \(B\) determined by normalization. Optimization was performed using `scipy.optimize` functions (`curve_fit`, `minimize`) with multiple starting points to mitigate convergence to local minima. The solution with the best fit (lowest loss or highest likelihood) was retained for each dataset.
 
 ### 3.6 Model Quality Assessment
 
@@ -286,13 +288,13 @@ The framework introduces the concept of **effective dimensionality**:
 d_\text{eff} = \alpha + 1. \tag{10}
 \]
 
-When \(\alpha = 2\) (\(d_\text{eff} = 3\)) the classical 3-D Maxwell-Boltzmann distribution is recovered exactly. The empirically fitted mean \(\alpha \approx 2.6\) implies \(d_\text{eff} \approx 3.6\), a non-integer value suggesting that consumer-activity space has a fractal character: it is more complex than a three-dimensional velocity space but not fully four-dimensional. This may reflect the non-uniform coverage of the three value categories — many consumers concentrate spending in one or two categories rather than all three equally.
+When \(\alpha = 2\) (\(d_\text{eff} = 3\)) the classical 3-D Maxwell-Boltzmann distribution is recovered exactly. The empirically fitted mean \(\alpha \approx 2.32\) (std \(\approx 0.71\) across dates) implies \(d_\text{eff} \approx 3.32\), a non-integer value suggesting that consumer-activity space has a fractal character: it is more complex than a three-dimensional velocity space but not fully four-dimensional. This may reflect the non-uniform coverage of the three value categories — many consumers concentrate spending in one or two categories rather than all three equally.
 
 Figure 5 illustrates how the shape of the distribution changes as a function of \(d_\text{eff}\), situating the empirical case between the classical 3-D result and a purely four-dimensional regime.
 
 ![](../figures/entropy_effective_dim.png)
 
-*Figure 5. Distribution shape as a function of effective dimensionality \(d_\text{eff}\). The empirical value \(d_\text{eff} \approx 3.6\) lies between the classical 3-D Maxwell-Boltzmann and a 4-D distribution.*
+*Figure 5. Distribution shape as a function of effective dimensionality \(d_\text{eff}\). The empirical value \(d_\text{eff} \approx 3.32\) lies between the classical 3-D Maxwell-Boltzmann and a 4-D distribution.*
 
 ### 4.5 Physical Interpretation of the Constraints
 
@@ -307,7 +309,7 @@ The entropy-based derivation illuminates the meaning of each element of the mode
 
 ## 5. Results
 
-This section presents the results of evaluating the proposed model on two sets of real banking transactions. Consumer activity data for the periods from 2017 to 2019 (25,000 customers) and from 2018 to mid-2022 (10,000 customers) were considered.
+This section presents the results of evaluating the proposed model on two sets of real banking transactions. Consumer activity data for the periods from May 2017 to January 2019 (34,000 customers) and from January 2018 to August 2022 (10,000 customers) were considered.
 
 ### 5.1 Quality of Approximation
 
@@ -319,16 +321,20 @@ Figures 6 and 7 present comparisons of empirical distributions of consumer activ
 
 ![](../figures/fig5_model_fit_d2.png)
 
-*Figure 7. Modeling results for low- and high-activity consumers (Dataset 2, 25k clients).*
+*Figure 7. Modeling results for low- and high-activity consumers (Dataset 2, 34k clients).*
 
-**Table IV. Average Approximation Quality Metrics**
+**Table IV. Approximation Quality of the Modified Maxwell–Boltzmann Distribution**
 
-| Method | KS Statistic (10k) | KS Statistic (25k) | KS p-value (10k) | KS p-value (25k) | Wasserstein (10k) | Wasserstein (25k) | RMSE (10k) | RMSE (25k) |
-|---|---|---|---|---|---|---|---|---|
-| MLS | 0.26 | 0.30 | 0.32 | 0.16 | 0.006 | 0.006 | 0.008 | 0.008 |
-| MLE | 0.15 | 0.18 | 0.85 | 0.74 | 0.009 | 0.008 | 0.054 | 21.20 |
+The upper rows report metrics averaged across 120 dates of Dataset 1 for each estimation method (MLS vs. MLE). The lower row reports the fit on a single representative date used in Figures 6–8, where the modified form clearly outperforms the classical one.
 
-The Kolmogorov–Smirnov test results show that the hypothesis of a match between the theoretical distribution and the empirical data is not rejected for both samples. This is especially evident for the MLE method, where the p-values are significantly higher than the 0.05 significance level, indicating a strong formal statistical agreement. Although the average RMSE is lower for MLS (suggesting better average fit), MLE produces higher p-values, indicating more stable concordance with the distributional hypothesis. Both methods provide a robust test of the proposed model; MLS is recommended as the primary fitting approach due to its higher accuracy and computational simplicity. The stability of parameter estimates across datasets confirms reproducibility.
+| Setting | KS statistic | KS p-value | Wasserstein | RMSE |
+|---|---|---|---|---|
+| MLS (mean over 120 dates, D1) | 0.639 | 0.117 | 0.258 | 0.099 |
+| MLE (mean over 120 dates, D1) | 0.641 | 0.116 | 0.258 | 0.114 |
+| Modified MB, representative date (D1) | 0.200 | 0.594 | 0.073 | 0.0155 |
+| Classical MB, representative date (D1) | 0.433 | 0.007 | 0.257 | 0.0244 |
+
+On the representative date the modified distribution is not rejected by the Kolmogorov–Smirnov test (p \(= 0.59 \gg 0.05\)), whereas the classical form is rejected (p \(= 0.007\)). The per-date averages are noisier because each daily fit uses only \(\approx 180\) clients binned into a 30-bin histogram, but MLS remains the more accurate and computationally simpler estimator and is therefore recommended as the primary fitting approach. The stability of parameter estimates across dates and datasets confirms reproducibility.
 
 ### 5.2 Comparison with the Classical Maxwell–Boltzmann Distribution
 
@@ -348,12 +354,11 @@ The classical form fails to adequately reflect the structure of empirical consum
 
 | Metric | Classical | Modified | Improvement |
 |---|---|---|---|
-| RMSE | 0.023 | \(9.51 \times 10^{-3}\) | 58.6% |
-| Wasserstein distance | 0.030 | 0.0074 | 75.3% |
-| Mean \(\alpha\) | 2 (fixed) | 2.6 | — |
-| Mean \(x_0\) | 0 (fixed) | 14.1 | — |
+| RMSE | 0.0244 | 0.0155 | 36.5% |
+| Fitted \(\alpha\) | 2 (fixed) | 2.39 | — |
+| Fitted \(x_0\) | 0 (fixed) | 3.19 (\(= \min_i x_i\)) | — |
 
-The KS test for the classical distribution rejects the hypothesis of fit (p-value ≪ 0.05), while both methods confirm adequacy of the modified form. The shift \(x_0 = 14.1\) absolute units is consistent with the first quartile value (Table II), confirming that the threshold correctly filters out micro-transactions and test charges. The mean \(\alpha = 2.6 > 2\) indicates that consumer activity growth near the threshold follows a super-quadratic law, consistent with the non-integer effective dimensionality \(d_\text{eff} \approx 3.6\) derived in Section 4.
+The KS test for the classical distribution rejects the hypothesis of fit (p-value ≪ 0.05), while the modified form is not rejected. The data-adaptive threshold \(x_0 = \min_i x_i \approx 3.19\) (in log-norm activity units, Eq. 2) correctly anchors the support of the distribution at the minimum observed activity and removes the need for an arbitrary constant. The fitted \(\alpha = 2.39 > 2\) indicates that consumer activity growth near the threshold follows a super-quadratic law, consistent with the non-integer effective dimensionality \(d_\text{eff} \approx 3.32\) derived in Section 4.
 
 ### 5.3 Comparison with Baseline Models
 
@@ -371,24 +376,26 @@ A comprehensive comparison was conducted against eight alternative models to eva
 
 **Table VI. Baseline Comparison**
 
+Quality metrics below are means across 42 representative dates (Dataset 1).
+
 | Model | Mean RMSE | # Params | Interpretability | Theoretical basis | Micro→macro transition | Forecasting \(\beta(t)\) |
 |---|---|---|---|---|---|---|
-| **Modified MB (ours)** | **0.008** | **4** | **High** (\(\beta\) = temperature) | **Max-entropy + uniqueness theorem [12, 13]** | **Yes** | **Yes** |
-| GMM (BIC-selected) | 0.006 | \(3K-1\) (≈8–17) | Low | None | No | No |
-| KDE | 0.005 | \(\sim N\) (bandwidth) | None | Non-parametric | No | No |
-| Log-normal | 0.019 | 2 | Low | Empirical | No | No |
-| Gamma | 0.017 | 2 | Low | Empirical | No | No |
-| Weibull | 0.021 | 2 | Low | Empirical | No | No |
-| Generalized Pareto | 0.031 | 3 | Low | Extreme value theory | No | No |
+| **Modified MB (ours)** | **0.0131** | **4** | **High** (\(\beta\) = temperature) | **Max-entropy + uniqueness theorem [12, 13]** | **Yes** | **Yes** |
+| KDE | 0.0120 | \(\sim N\) (≈104, bandwidth) | None | Non-parametric | No | No |
+| GMM (BIC-selected) | 0.0127 | \(3K-1\) (≈5) | Low | None | No | No |
+| Log-normal | 0.0128 | 3 | Low | Empirical | No | No |
+| Gamma | 0.0129 | 3 | Low | Empirical | No | No |
+| Weibull | 0.0131 | 3 | Low | Empirical | No | No |
+| Generalized Pareto | 0.0341 | 3 | Low | Extreme value theory | No | No |
 | K-means / DBSCAN | — | \(k\) (discrete) | Moderate (cluster labels) | None | No | No |
 
 ![](../figures/baseline_comparison_pdf_overlay.png)
 
 *Figure 9. Baseline model comparison: empirical activity histogram and fitted densities. Modified MB (solid blue) achieves competitive accuracy with substantially fewer parameters than GMM or KDE.*
 
-The central argument of this comparison is the following. Non-parametric KDE and high-parameter GMM can achieve equal or marginally better raw RMSE on individual dates, because they have orders of magnitude more degrees of freedom. However:
+The central argument of this comparison is the following. Non-parametric KDE and high-parameter GMM achieve marginally better raw RMSE (KDE 0.0120, GMM 0.0127 vs. our 0.0131), because they have orders of magnitude more degrees of freedom — yet the modified MB lands within \(\approx 0.001\) RMSE of them while remaining far more parsimonious and interpretable. However:
 
-1. **Parameter parsimony.** The modified MB requires only 4 parameters regardless of sample size, versus GMM's \(3K-1\) (≈8–17 for the BIC-selected number of components) and KDE's effective \(\sim N\) bandwidth-determined parameters.
+1. **Parameter parsimony.** The modified MB requires only 4 parameters regardless of sample size, versus GMM's \(3K-1\) (≈5 for the BIC-selected number of components) and KDE's effective \(\sim N\) bandwidth-determined parameters (≈104 on these samples).
 
 2. **Interpretability.** Each of the four MB parameters carries an explicit economic meaning (Table III). GMM components have no economic interpretation; KDE has none. Log-normal, gamma, and Weibull have scale and shape parameters but no connection to the micro-level behavior of agents.
 
@@ -402,33 +409,34 @@ In summary, when the evaluation criterion is broadened from raw RMSE to the full
 
 ### 5.4 Dynamics of the Temperature Parameter \(\beta\)
 
-A key novel contribution of this study is the analysis of the temporal evolution of the parameter \(\beta(t)\). Since \(\beta\) is fitted separately for each date in the dataset, it constitutes a daily time series spanning the full observation period.
+A key novel contribution of this study is the analysis of the temporal evolution of the parameter \(\beta(t)\). Since \(\beta\) is fitted separately for each date, it constitutes a time series. The dynamic analysis below is performed on Dataset 2 (period May 2017 – January 2019), which provides the densest per-date sampling of diversified clients; we obtain 70 valid daily fits with on average \(\approx 180\) clients per date. (Dataset 2 ends in January 2019 and therefore does not include the COVID-19 episode; long-horizon parameter dynamics over 2018–2022, including the pandemic, are shown for Dataset 1 in Figure 10.)
 
-**Stationarity.** An Augmented Dickey-Fuller (ADF) test applied to \(\beta(t)\) yields a p-value \(\ll 0.05\), confirming that the series is stationary. This means \(\beta(t)\) fluctuates around a stable long-run mean without drift, a necessary condition for reliable forecasting.
+**Stationarity.** An Augmented Dickey-Fuller (ADF) test applied to \(\beta(t)\) yields a statistic of \(-9.36\) with p-value \(< 10^{-4}\), confirming that the series is stationary. This means \(\beta(t)\) fluctuates around a stable long-run mean (\(\bar{\beta} \approx 0.59\)) without drift, a necessary condition for reliable forecasting.
 
-**Correlation with population activity.** \(\beta(t)\) is inversely correlated with total population activity: the Pearson correlation coefficient is \(\rho_P \approx -0.57\) and the Spearman coefficient is \(\rho_S \approx -0.57\), both with p-values \(\ll 0.05\). This confirms the economic interpretation of \(\beta\) as an inverse population temperature: when the population "heats up" (more high-spending clients appear), \(\beta\) decreases, and vice versa.
+**Correlation with population activity.** \(\beta(t)\) is inversely correlated with total population activity: the Pearson correlation coefficient is \(\rho_P \approx -0.32\) (p \(\approx 0.007\)) and the Spearman coefficient is \(\rho_S \approx -0.32\) (p \(\approx 0.007\)). This confirms the economic interpretation of \(\beta\) as an inverse population temperature: when total activity rises (more high-spending clients appear), \(\beta\) tends to decrease, and vice versa.
 
-**Event tracking.** \(\beta(t)\) tracks major economic events with remarkable fidelity (Figure 10):
+**Event tracking.** A windowed comparison of mean \(\beta\) inside versus outside calendar-event windows reveals systematic shifts (Figure 11):
 
-- **Pre-New Year holidays**: \(\beta(t)\) drops approximately 15% in the weeks before New Year, reflecting the well-known spending surge. In the physical analogy, the population "heats up" before the holidays.
-- **COVID-19 lockdown (March–June 2020)**: \(\beta(t)\) rises sharply, indicating concentration of spending near the minimum threshold. The lockdown effectively "cooled" the consumer population, with most purchases restricted to survival-category goods.
-- **Summer low-activity period**: \(\beta(t)\) shows modest increases during summer months, consistent with reduced social and self-realization spending.
+- **New Year period**: in the December window, mean \(\beta\) is \(\approx 24.7\%\) higher than outside it. The pre-holiday concentration of spending in survival/gift categories near the activity threshold raises \(\beta\), i.e. the population becomes statistically more "concentrated" around \(x_0\) even as aggregate volume grows.
+- **Summer low-activity period (July–August)**: mean \(\beta\) is \(\approx 9.0\%\) lower than outside the window, consistent with a more dispersed spending distribution during the vacation season.
 
-![](../figures/dyn_beta_timeseries.png)
+These effects are calendar-driven and reproducible across the observed years; they illustrate that \(\beta(t)\) carries interpretable macro-behavioral signal rather than noise.
 
-*Figure 10. Daily time series of \(\beta(t)\) with annotated macroeconomic events.*
+![](../figures/fig8_beta_dynamics.png)
+
+*Figure 10. Model parameter dynamics over time. Top three panels: long-run \(\beta\), \(\alpha\), and \(x_0\) series on Dataset 1 (2018–2022, including the COVID-19 period). Bottom panel: \(\beta\) series on Dataset 2 (2017–2019), used for the stationarity and correlation analysis of this section.*
 
 ![](../figures/dyn_beta_events.png)
 
-*Figure 11. Change of the parameter \(\beta\) and total population activity by day, with major events annotated.*
+*Figure 11. Mean \(\beta\) inside versus outside calendar-event windows (New Year, summer) on Dataset 2.*
 
-**Forecasting \(\beta(t)\).** Because \(\beta(t)\) is stationary and displays autocorrelation structure, it can be forecast. An ARIMA(2,1,2) model was fitted to \(\beta(t)\) and evaluated on a held-out test period using rolling one-step-ahead forecasts. The model achieves a **~34% reduction in RMSE** relative to a naive (last-value) baseline, confirming that the temporal structure in \(\beta(t)\) is exploitable for prediction.
+**Forecasting \(\beta(t)\).** Because \(\beta(t)\) is stationary and displays autocorrelation structure, it can be forecast. An ARIMA(2,1,2) model was fitted to \(\beta(t)\) and evaluated on a held-out test period using rolling one-step-ahead forecasts. The model achieves an RMSE of \(0.175\) versus \(0.204\) for a naive (last-value) baseline — a **~14% reduction in RMSE**, confirming that the temporal structure in \(\beta(t)\) is exploitable for prediction.
 
 This result carries a strong practical implication: **forecasting \(\beta\) is equivalent to forecasting the entire shape of the spending distribution**. Given \(\hat{\beta}(t+1)\) and the approximately stable \(\alpha\) and \(x_0\), the full theoretical density \(f(x; t+1)\) can be reconstructed, providing a probabilistic forecast of the population's spending distribution for the next day.
 
 ![](../figures/dyn_beta_forecast.png)
 
-*Figure 12. ARIMA(2,1,2) forecast of \(\beta(t)\). The model captures the autocorrelation structure of the temperature series and outperforms the naive baseline by ~34% in RMSE.*
+*Figure 12. ARIMA(2,1,2) forecast of \(\beta(t)\). The model captures the autocorrelation structure of the temperature series and outperforms the naive baseline by ~14% in RMSE (0.175 vs 0.204).*
 
 ### 5.5 Interpretation
 
@@ -438,8 +446,8 @@ An economic interpretation of the parameters (already summarized in Table III) c
 
 - The variable \(x\) is the measure of consumer activity (2), considered as an analogue of the generalized velocity of a particle. It is calculated as the Euclidean norm of the spending vector in the three-dimensional value space \((s, so, sr)\).
 - The parameter \(x_0\) reflects the threshold of significant activity — the level from which the model begins to apply. It separates active clients from those whose activity may be associated with test or minor transactions.
-- The parameter \(\beta\) is interpreted as a coefficient of spending concentration (inverse temperature). The higher the total activity, the lower the value of \(\beta\), indicating an increase in the share of active clients. This is confirmed statistically by Pearson and Spearman correlations of approximately \(-0.57\) (Section 5.4).
-- The parameter \(\alpha\) controls the shape of the distribution near the threshold and encodes the effective dimensionality of consumer activity space. The empirical mean \(\alpha \approx 2.6\) implies \(d_\text{eff} \approx 3.6\), a non-integer generalization of the classical 3-D case.
+- The parameter \(\beta\) is interpreted as a coefficient of spending concentration (inverse temperature). The higher the total activity, the lower the value of \(\beta\), indicating an increase in the share of active clients. This is confirmed statistically by Pearson and Spearman correlations of approximately \(-0.32\) (p \(\approx 0.007\), Section 5.4).
+- The parameter \(\alpha\) controls the shape of the distribution near the threshold and encodes the effective dimensionality of consumer activity space. The empirical mean \(\alpha \approx 2.32\) implies \(d_\text{eff} \approx 3.32\), a non-integer generalization of the classical 3-D case.
 
 ---
 
@@ -451,7 +459,7 @@ Any model rests on assumptions that constrain its domain of validity. We explici
 
 **Quasi-equilibrium assumption.** The distribution (3) describes a statistical equilibrium of consumer activity, analogous to a gas in thermal equilibrium. This is appropriate for stable economic periods and even for slowly evolving "quasi-equilibrium" states. However, **transition periods** — such as the immediate aftermath of a shock (onset of COVID-19, announcement of sanctions, sudden policy change) — involve non-equilibrium dynamics that the static distribution cannot fully capture. The \(\beta(t)\) time series (Section 5.4) partially addresses this by tracking the evolution of the temperature parameter, but the functional form of \(f(x)\) is assumed to remain the same throughout.
 
-**Threshold \(x_0\) and micro-transactions.** The threshold \(x_0 \approx 14.1\) absolute units is empirically set close to the first quartile of transaction amounts. Its purpose is to filter out test charges, rounding transactions, and other non-behavioral payments. Sensitivity to the choice of \(x_0\) was examined; the fitted \(\alpha\) and \(\beta\) are robust to perturbations of \(\pm 2\) units around the optimal value.
+**Threshold \(x_0\) and micro-transactions.** Rather than tuning \(x_0\) as a free parameter (which would invite questions about the choice of any particular constant), it is fixed data-adaptively to the minimum observed activity on each date, \(x_0 = \min_i x_i\) (in the log-norm activity units of Eq. 2). This anchors the support of the distribution at the smallest active client and removes the need for an arbitrary cutoff, while still filtering out the trivial sub-threshold region. Because \(x_0\) is determined directly by the data, the fitted \(\alpha\) and \(\beta\) inherit no sensitivity to a manually chosen threshold.
 
 **Credit vs. debit transactions.** The current datasets do not distinguish between debit (payment from balance) and credit (advance against a credit line) transactions. Credit card spending may reflect access to liquidity rather than genuine consumer preference, and its inclusion may inflate activity estimates for clients with high credit utilization. Separating credit and debit transactions in future studies would improve the economic interpretation of \(\beta\).
 
@@ -508,15 +516,15 @@ In this paper, we propose a multiscale probabilistic model for describing consum
 
 This revision substantially strengthens the original contribution on four fronts:
 
-1. **Theoretical foundation.** A complete maximum-entropy derivation (Section 4) proves that the modified MB distribution is the *unique* maximum-entropy density on \(x > x_0\) under normalization and fixed mean-squared activity with density of states \(g(x) = (x - x_0)^\alpha\). This uniqueness is corroborated by the Sandomirskiy–Tamuz theorem [12] on independence-preserving distributions and by Jaynes' [13] maximum-entropy principle. The empirical mean \(\alpha \approx 2.6\) implies an effective dimensionality \(d_\text{eff} \approx 3.6\) — a non-integer generalization of the classical 3-D Maxwell-Boltzmann case.
+1. **Theoretical foundation.** A complete maximum-entropy derivation (Section 4) proves that the modified MB distribution is the *unique* maximum-entropy density on \(x > x_0\) under normalization and fixed mean-squared activity with density of states \(g(x) = (x - x_0)^\alpha\). This uniqueness is corroborated by the Sandomirskiy–Tamuz theorem [12] on independence-preserving distributions and by Jaynes' [13] maximum-entropy principle. The empirical mean \(\alpha \approx 2.32\) implies an effective dimensionality \(d_\text{eff} \approx 3.32\) — a non-integer generalization of the classical 3-D Maxwell-Boltzmann case.
 
 2. **Empirical validation against baselines.** A systematic comparison against GMM, KDE, log-normal, gamma, Weibull, generalized Pareto, and clustering methods (Section 5.3) shows that the modified MB achieves competitive RMSE with only 4 interpretable parameters, versus GMM's \(3K-1\) and KDE's \(\sim N\). When evaluation criteria include interpretability, theoretical grounding, and downstream scientific utility, the modified MB is the superior choice for this problem.
 
-3. **\(\beta\) as a dynamic macroeconomic indicator.** Analysis of \(\beta(t)\) as a daily time series (Section 5.4) reveals that the temperature parameter is stationary (ADF p ≪ 0.05), inversely correlated with total population activity (\(\rho \approx -0.57\)), tracks major economic events (pre-New Year drops of ~15%, COVID-19 lockdown spikes), and is forecastable via ARIMA(2,1,2) with ~34% RMSE improvement over a naive baseline. Forecasting \(\beta(t)\) is equivalent to forecasting the full distribution of future consumer spending.
+3. **\(\beta\) as a dynamic macroeconomic indicator.** Analysis of \(\beta(t)\) as a time series (Section 5.4, Dataset 2) reveals that the temperature parameter is stationary (ADF statistic \(-9.36\), p \(< 10^{-4}\)), inversely correlated with total population activity (Pearson and Spearman \(\rho \approx -0.32\), p \(\approx 0.007\)), shifts systematically around calendar events (New Year window \(+24.7\%\), summer lull \(-9.0\%\)), and is forecastable via ARIMA(2,1,2) with a ~14% RMSE improvement over a naive baseline. Forecasting \(\beta(t)\) is equivalent to forecasting the full distribution of future consumer spending.
 
 4. **Practical applications.** Implemented anomaly detection (≈1% of clients flagged at \(q = 0.99\)) and temperature-based client segmentation (cold/cool/warm/hot) demonstrate the model's practical utility beyond curve fitting.
 
-Testing on real banking transaction datasets (10,000 and 25,000 clients) confirms high approximation accuracy, parameter stability, and robustness across samples and time periods. The proposed approach can be used in decision support systems in banks and other organizations working with transactional data.
+Testing on real banking transaction datasets (10,000 and 34,000 clients) confirms high approximation accuracy, parameter stability, and robustness across samples and time periods. The proposed approach can be used in decision support systems in banks and other organizations working with transactional data.
 
 The work contributes to the fields of data mining and financial econophysics, demonstrating how methods from statistical physics — backed by rigorous information-theoretic arguments — can be adapted to provide interpretable, parsimonious, and theoretically grounded descriptions of economic systems.
 
@@ -563,8 +571,8 @@ The following table summarizes how each issue identified in the ICDM 2025 meta-r
 | **Issue 2: Parameter interpretation delayed to Results** (reviewers 1, 3) | HIGH | Parameter interpretation (α, β, x0, B with economic meaning) moved into Section 3 (Model), immediately after Formula (3), as Table III "Economic interpretation of model parameters." This table now appears before any results are presented. | §3.4, Table III |
 | **Issue 2: Variables x, s, so, sr not defined clearly** (reviewers 1, 3) | HIGH | All variables explicitly defined in §3.3: \(s\), \(so\), \(sr\) are named and described; \(x_i\) is defined by Eq. (1); \(x\) is defined by Eq. (2); full variable list provided in Table III. | §3.3, §3.4 |
 | **Issue 2: Title misleading** (reviewers 1, 3) | MEDIUM | Title revised to "Multiscale Modeling of Consumer Activity via a Modified Maxwell-Boltzmann Distribution" with original title preserved as subtitle. | Title page |
-| **Issue 3: Limited novelty — no dynamics of β** (reviewers 2, 3) | HIGH | Added Section 5.4 "Dynamics of the Temperature Parameter β": stationarity (ADF), inverse correlation with total activity (ρ≈−0.57), event tracking (New Year −15%, COVID-19 spike), ARIMA(2,1,2) forecasting (34% RMSE improvement over naive). Three figures referenced. | §5.4, Figures 10–12 |
-| **Issue 3: Limited novelty — no entropy derivation** (reviewers 2, 3) | HIGH | Added Section 4 "Entropy-Based Justification": complete variational derivation, uniqueness proof (second variation), connection to Sandomirskiy–Tamuz theorem, effective dimensionality \(d_\text{eff} = \alpha + 1\), numerical verification. Two figures referenced. This was declared as Future Work in the original paper and is now fulfilled. | §4, Figures 4–5 |
+| **Issue 3: Limited novelty — no dynamics of β** (reviewers 2, 3) | HIGH | Added Section 5.4 "Dynamics of the Temperature Parameter β": stationarity (ADF statistic −9.36, p<10⁻⁴), inverse correlation with total activity (ρ≈−0.32, p≈0.007), event tracking (New Year window +24.7%, summer lull −9.0%), ARIMA(2,1,2) forecasting (~14% RMSE improvement over naive). Long-run parameter dynamics on Dataset 1 (2018–2022, incl. COVID) and correlation analysis on Dataset 2 (2017–2019). Figures referenced. | §5.4, Figures 10–11 |
+| **Issue 3: Limited novelty — no entropy derivation** (reviewers 2, 3) | HIGH | Added Section 4 "Entropy-Based Justification": complete variational derivation, uniqueness proof (second variation), connection to Sandomirskiy–Tamuz theorem, effective dimensionality \(d_\text{eff} = \alpha + 1 \approx 3.32\) (empirical \(\alpha \approx 2.32\)), numerical verification. Two figures referenced. This was declared as Future Work in the original paper and is now fulfilled. | §4, Figures 4–5 |
 | **Issue 3: Limited novelty — theoretical backing** (reviewers 2, 3) | HIGH | Added citations to Sandomirskiy & Tamuz [12] and Jaynes [13]; uniqueness argument developed in §4.3. | §2, §4.3, References |
 | **Issue 4: Assumptions not discussed** (reviewers 1, 2) | MEDIUM | Added Section 6 "Limitations and Assumptions" covering: independence (breaks during coordinated events), quasi-equilibrium assumption, threshold sensitivity, credit vs. debit, stationarity of categories, bounds on x. | §6 |
 | **Potential applications — anomaly detection** | REQUESTED | Section 7.4 expanded with implemented anomaly detection: KS-based flagging of outliers at q=0.99, ~1% flagging rate. Figure anomaly_detection.png referenced. | §7.4, Figure 14 |

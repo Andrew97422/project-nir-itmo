@@ -244,7 +244,7 @@ Rearranging yields
 \]
 
 \[
-f^*(x)
+f^\star(x)
 = e^{-(1+\lambda_0)}\,\exp(-\beta\,(x-x_0)^2)
 =: C\,\exp(-\beta\,(x-x_0)^2). \tag{8}
 \]
@@ -270,13 +270,13 @@ The second variation of the Lagrangian is
 \quad \forall\, f > 0,
 \]
 
-confirming that the stationary point \(f^*\) is a **global maximum** of \(H[f]\) subject to the two linear constraints. No other density on the half-line \(x > x_0\) with the same normalization and mean squared activity can have higher entropy. This result aligns with the uniqueness theorem of Sandomirskiy and Tamuz [12], which establishes that the Boltzmann exponential form is the only distribution family that preserves the independence of uncoupled subsystems — an axiom that holds for independent daily consumer decisions.
+confirming that the stationary point \(f^\star\) is a **global maximum** of \(H[f]\) subject to the two linear constraints. No other density on the half-line \(x > x_0\) with the same normalization and mean squared activity can have higher entropy. This result aligns with the uniqueness theorem of Sandomirskiy and Tamuz [12], which establishes that the Boltzmann exponential form is the only distribution family that preserves the independence of uncoupled subsystems — an axiom that holds for independent daily consumer decisions.
 
-Numerical verification confirmed \(H[f^*]\) exceeds the entropy of all tested constrained perturbations of \(f^*\), providing an additional empirical check of the analytical result (Figure 4).
+Numerical verification confirmed \(H[f^\star]\) exceeds the entropy of all tested constrained perturbations of \(f^\star\), providing an additional empirical check of the analytical result (Figure 4).
 
 ![](../figures/entropy_perturbations.png)
 
-*Figure 4. Entropy values of constrained perturbations of \(f^*\). All perturbations satisfy (C1) and (C2) but have strictly lower entropy, confirming the global maximum.*
+*Figure 4. Entropy values of constrained perturbations of \(f^\star\). All perturbations satisfy (C1) and (C2) but have strictly lower entropy, confirming the global maximum.*
 
 ### 4.4 Effective Dimensionality
 

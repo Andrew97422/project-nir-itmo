@@ -89,19 +89,53 @@ def evaluate_fit(x_data, y_data, model_type, params):
     return ks_stat, ks_pvalue, wasserstein
 
 
-# Fits a model to data using one of two methods: MLE or MLS
-# It returns the optimal parameters for the model based on the chosen method.
+# Parameter bounds for the modified Maxwell-Boltzmann model.
+# These ranges follow the original article: x0 in [0, 2], alpha in [1.5, 3.5],
+# beta in [0, 1]. B (amplitude) is kept positive and otherwise free.
+#   params order: [B, beta, x0, alpha]
+MODIFIED_BOUNDS = [(1e-6, None), (0.0, 1.0), (0.0, 2.0), (1.5, 3.5)]
+CLASSICAL_BOUNDS = [(1e-6, None), (1e-6, None)]
+
+
+# Builds a set of starting points spanning the parameter ranges so that the
+# optimizer does not get trapped in a single local minimum (multi-start).
+def _starting_points(model_type):
+    if model_type == 'modified':
+        # Grid over the physically meaningful ranges from the article.
+        return [
+            [0.1, 0.1, 0.0, 2.0],
+            [0.1, 0.3, 0.5, 2.0],
+            [0.1, 0.5, 1.0, 2.5],
+            [0.1, 0.2, 1.5, 3.0],
+            [0.5, 0.1, 0.0, 1.5],
+            [0.5, 0.5, 1.0, 3.5],
+            [1.0, 0.3, 0.5, 2.6],
+        ]
+    else:
+        return [
+            [0.1, 0.1],
+            [0.1, 0.5],
+            [0.5, 0.1],
+            [1.0, 0.3],
+        ]
+
+
+# Fits a model to data using one of two methods: MLE or MLS.
+# Uses multiple starting points and keeps the best fit (lowest loss) to
+# mitigate convergence to a local minimum, as described in the original article.
+# Returns the optimal parameters for the model based on the chosen method.
 def fit_methods(x_data, y_data, method, model_type='modified'):
     if model_type == 'modified':
-        initial_params = [0.1, 0.1, 0, 2]
-        bounds = [(1e-6, None), (1e-6, None), (None, None), (0, None)]
+        bounds = MODIFIED_BOUNDS
         model_func = mod_maxwell_boltzmann
     elif model_type == 'classical':
-        initial_params = [0.1, 0.1]
-        bounds = [(1e-6, None), (1e-6, None)]
+        bounds = CLASSICAL_BOUNDS
         model_func = clas_maxwell_boltzmann
     else:
         raise ValueError("Invalid model_type")
+
+    starts = _starting_points(model_type)
+    n_params = len(bounds)
 
     if method == 'mle':
         if model_type == 'modified':
@@ -113,24 +147,40 @@ def fit_methods(x_data, y_data, method, model_type='modified'):
                 y_model = np.clip(y_model, 1e-10, None)
                 return -np.sum(y_data * np.log(y_model / np.sum(y_model)))
 
-        result = minimize(neg_ll, initial_params, method='L-BFGS-B', bounds=bounds)
-        params = result.x
+        best_params = None
+        best_loss = np.inf
+        for p0 in starts:
+            try:
+                result = minimize(neg_ll, p0, method='L-BFGS-B', bounds=bounds)
+            except Exception:
+                continue
+            if result.success or np.isfinite(result.fun):
+                if result.fun < best_loss:
+                    best_loss = result.fun
+                    best_params = result.x
+        params = best_params if best_params is not None else [np.nan] * n_params
 
     elif method == 'mls':
-        try:
-            params, _ = curve_fit(
-                model_func,
-                x_data,
-                y_data,
-                p0=initial_params,
-                bounds=(
-                    [b[0] if b[0] is not None else -np.inf for b in bounds],
-                    [b[1] if b[1] is not None else np.inf for b in bounds]
-                ),
-                maxfev=5000
-            )
-        except RuntimeError:
-            params = [np.nan] * len(initial_params)
+        lower = [b[0] if b[0] is not None else -np.inf for b in bounds]
+        upper = [b[1] if b[1] is not None else np.inf for b in bounds]
+        best_params = None
+        best_loss = np.inf
+        for p0 in starts:
+            # Clip the starting point inside the bounds for curve_fit.
+            p0c = [min(max(v, lo), hi) for v, lo, hi in zip(p0, lower, upper)]
+            try:
+                cand, _ = curve_fit(
+                    model_func, x_data, y_data,
+                    p0=p0c, bounds=(lower, upper), maxfev=5000,
+                )
+                y_pred = model_func(x_data, *cand)
+                loss = np.sum((np.asarray(y_data) - y_pred) ** 2)
+            except (RuntimeError, ValueError):
+                continue
+            if np.isfinite(loss) and loss < best_loss:
+                best_loss = loss
+                best_params = cand
+        params = best_params if best_params is not None else [np.nan] * n_params
     else:
         raise ValueError("Invalid method")
 

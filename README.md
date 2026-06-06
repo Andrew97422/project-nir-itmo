@@ -128,8 +128,8 @@ Parameter bounds during fitting (`model_type='modified'`): `B ∈ (0, ∞)`, `be
 Requires **Python ≥ 3.10**.
 
 ```bash
-git clone https://github.com/Andrew97422/project.git
-cd project
+git clone https://github.com/Andrew97422/project-nir-itmo.git
+cd project-nir-itmo
 pip install -r requirements.txt
 ```
 

@@ -93,53 +93,58 @@ def evaluate_fit(x_data, y_data, model_type, params):
 #   params order: [B, beta, x0, alpha]
 # beta in [0, 1], alpha in [1.5, 3.5] follow the original article and bound the
 # distribution to a physically meaningful shape.
-# x0 is the ACTIVITY THRESHOLD: it must lie strictly below the smallest observed
-# activity x (otherwise (x - x0) goes negative and the density is undefined).
-# Because activity x is the Euclidean norm of log10-coordinates (Eq. 1-2), x is
-# typically in the 4-7 range, NOT 0-2. A fixed x0 in [0, 2] is therefore on the
-# wrong scale and forces the optimizer to a non-physical corner. We make the x0
-# upper bound ADAPTIVE to the data via `modified_bounds(x_data)` below.
-# X0_UPPER_FRACTION: x0 may range up to this fraction of min(x_data), keeping the
-# threshold just below the lowest observed activity.
-X0_UPPER_FRACTION = 0.999
-# Fallback bounds (used only if x_data is unavailable); x0 upper kept loose.
+#
+# x0 is the ACTIVITY THRESHOLD. Rather than being treated as a free parameter
+# (which makes it jointly degenerate with alpha: the optimizer trades x0 against
+# alpha and drives alpha to a boundary), x0 is FIXED to the smallest observed
+# activity, x0 = min(x_data). This is the physically correct, data-driven
+# threshold: the shifted density f(x) = B*(x-x0)^alpha*exp(-beta*(x-x0)^2) is
+# defined only for x > x0, and no activity below min(x_data) is ever observed.
+# Fixing x0 = min(x) removes the (x0, alpha) degeneracy, requires no tunable
+# multiplier, and leaves only (B, beta, alpha) to be estimated. B is a pure
+# normalization constant; the shape parameters are beta and alpha.
+# X0_FRACTION places the threshold strictly below the minimum so that the
+# smallest data point still satisfies x > x0 (avoids a zero base for (x-x0)^alpha).
+X0_FRACTION = 0.999
+# Bounds for the FREE parameters when x0 is fixed: [B, beta, alpha].
+MODIFIED_FREE_BOUNDS = [(1e-6, None), (0.0, 1.0), (1.5, 3.5)]
+# Full-vector bounds kept for backward compatibility (params order [B,beta,x0,alpha]).
 MODIFIED_BOUNDS = [(1e-6, None), (0.0, 1.0), (0.0, 2.0), (1.5, 3.5)]
 CLASSICAL_BOUNDS = [(1e-6, None), (1e-6, None)]
 
 
-def modified_bounds(x_data):
-    """Return data-adaptive bounds for the modified MB model.
+def fixed_x0(x_data):
+    """Return the fixed activity threshold x0 = X0_FRACTION * min(x_data).
 
-    The x0 (threshold) upper bound is set to X0_UPPER_FRACTION * min(x_data) so
-    that the threshold sits just below the smallest observed activity, which is
-    the physically correct constraint for a shifted distribution defined on
-    x > x0. beta and alpha bounds are unchanged.
+    The threshold is set just below the smallest observed activity so the
+    shifted distribution (defined on x > x0) covers all data points. Falls back
+    to 0.0 only if the data are degenerate/unavailable.
     """
     import numpy as _np
     x_arr = _np.asarray(x_data, dtype=float)
     finite = x_arr[_np.isfinite(x_arr)]
     if finite.size == 0:
-        x0_hi = 2.0
-    else:
-        x0_hi = float(finite.min()) * X0_UPPER_FRACTION
-        if not _np.isfinite(x0_hi) or x0_hi <= 0:
-            x0_hi = 2.0
-    return [(1e-6, None), (0.0, 1.0), (0.0, x0_hi), (1.5, 3.5)]
+        return 0.0
+    x0 = float(finite.min()) * X0_FRACTION
+    if not _np.isfinite(x0) or x0 < 0:
+        x0 = 0.0
+    return x0
 
 
 # Builds a set of starting points spanning the parameter ranges so that the
 # optimizer does not get trapped in a single local minimum (multi-start).
 def _starting_points(model_type):
     if model_type == 'modified':
-        # Grid over the physically meaningful ranges from the article.
+        # Multi-start grid over the FREE parameters [B, beta, alpha].
+        # x0 is fixed (= min(x_data)) and is NOT optimized, so it is absent here.
         return [
-            [0.1, 0.1, 0.0, 2.0],
-            [0.1, 0.3, 0.5, 2.0],
-            [0.1, 0.5, 1.0, 2.5],
-            [0.1, 0.2, 1.5, 3.0],
-            [0.5, 0.1, 0.0, 1.5],
-            [0.5, 0.5, 1.0, 3.5],
-            [1.0, 0.3, 0.5, 2.6],
+            [0.1, 0.1, 2.0],
+            [0.1, 0.3, 2.0],
+            [0.1, 0.5, 2.5],
+            [0.1, 0.2, 3.0],
+            [0.5, 0.1, 1.5],
+            [0.5, 0.5, 3.5],
+            [1.0, 0.3, 2.6],
         ]
     else:
         return [
@@ -155,42 +160,42 @@ def _starting_points(model_type):
 # mitigate convergence to a local minimum, as described in the original article.
 # Returns the optimal parameters for the model based on the chosen method.
 def fit_methods(x_data, y_data, method, model_type='modified'):
+    """Fit a model to data via MLE or MLS with multi-start.
+
+    For the modified model, x0 is FIXED to min(x_data) (see `fixed_x0`) and only
+    [B, beta, alpha] are optimized. The returned vector is always the full
+    [B, beta, x0, alpha] (params order) so downstream code is unchanged.
+    For the classical model, [B, beta] are optimized as before.
+    """
     if model_type == 'modified':
-        # Data-adaptive bounds: x0 upper edge tracks min(x_data) (see
-        # modified_bounds docstring). Falls back to fixed MODIFIED_BOUNDS only
-        # if the data are degenerate.
-        bounds = modified_bounds(x_data)
-        model_func = mod_maxwell_boltzmann
+        # Fix the threshold x0 = min(x_data); fit only the free params [B,beta,alpha].
+        x0 = fixed_x0(x_data)
+        bounds = MODIFIED_FREE_BOUNDS
+
+        def model_func(x, B, beta, alpha):
+            return mod_maxwell_boltzmann(x, B, beta, x0, alpha)
     elif model_type == 'classical':
+        x0 = None
         bounds = CLASSICAL_BOUNDS
         model_func = clas_maxwell_boltzmann
     else:
         raise ValueError("Invalid model_type")
 
     starts = _starting_points(model_type)
-    n_params = len(bounds)
-
-    # Clip multi-start seeds inside the (possibly adaptive) bounds so the x0
-    # starting values respect the data-driven upper edge.
-    if model_type == 'modified':
-        x0_hi = bounds[2][1]
-        starts = [
-            [s[0], s[1], min(s[2], x0_hi), s[3]] for s in starts
-        ]
-        # Add a seed near the threshold edge to help convergence there.
-        starts.append([0.5, 0.5, x0_hi * 0.9, 2.0])
+    n_free = len(bounds)
 
     if method == 'mle':
         if model_type == 'modified':
-            def neg_ll(params):
-                return neg_log_likelihood(params, x_data, y_data)
+            def neg_ll(free):
+                B, beta, alpha = free
+                return neg_log_likelihood([B, beta, x0, alpha], x_data, y_data)
         else:
-            def neg_ll(params):
-                y_model = clas_maxwell_boltzmann(x_data, *params)
+            def neg_ll(free):
+                y_model = clas_maxwell_boltzmann(x_data, *free)
                 y_model = np.clip(y_model, 1e-10, None)
                 return -np.sum(y_data * np.log(y_model / np.sum(y_model)))
 
-        best_params = None
+        best_free = None
         best_loss = np.inf
         for p0 in starts:
             try:
@@ -200,13 +205,13 @@ def fit_methods(x_data, y_data, method, model_type='modified'):
             if result.success or np.isfinite(result.fun):
                 if result.fun < best_loss:
                     best_loss = result.fun
-                    best_params = result.x
-        params = best_params if best_params is not None else [np.nan] * n_params
+                    best_free = result.x
+        free_params = best_free if best_free is not None else [np.nan] * n_free
 
     elif method == 'mls':
         lower = [b[0] if b[0] is not None else -np.inf for b in bounds]
         upper = [b[1] if b[1] is not None else np.inf for b in bounds]
-        best_params = None
+        best_free = None
         best_loss = np.inf
         for p0 in starts:
             # Clip the starting point inside the bounds for curve_fit.
@@ -222,12 +227,19 @@ def fit_methods(x_data, y_data, method, model_type='modified'):
                 continue
             if np.isfinite(loss) and loss < best_loss:
                 best_loss = loss
-                best_params = cand
-        params = best_params if best_params is not None else [np.nan] * n_params
+                best_free = cand
+        free_params = best_free if best_free is not None else [np.nan] * n_free
     else:
         raise ValueError("Invalid method")
 
-    return params
+    # Reassemble full parameter vector in the canonical order.
+    if model_type == 'modified':
+        if np.any(np.isnan(free_params)):
+            return [np.nan, np.nan, x0, np.nan]
+        B, beta, alpha = free_params
+        return [B, beta, x0, alpha]
+    else:
+        return free_params
 
 
 

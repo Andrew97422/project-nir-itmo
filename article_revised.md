@@ -7,10 +7,10 @@ ITMO University
 Saint Petersburg, Russia  
 ankovantcev@itmo.ru
 
-**Anna Cherkasskaya**  
+**Andrei Nosov**  
 ITMO University  
 Saint Petersburg, Russia  
-anyacherkasskaya@mail.ru
+nosovandrew6@gmail.com
 
 ---
 

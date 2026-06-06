@@ -3,7 +3,7 @@
 **Manuscript:** Multiscale Modeling of Consumer Activity via a Modified Maxwell–Boltzmann Distribution
 *(original title: Study of the Relationship Between Individual Consumer Behavior and Macroeconomic Trends)*
 
-**Authors:** Anton Kovantsev, Anna Cherkasskaya (ITMO University, Saint Petersburg, Russia)
+**Authors:** Anton Kovantsev, Andrei Nosov (ITMO University, Saint Petersburg, Russia)
 
 **Venue:** ICDM 2025 → revised submission
 

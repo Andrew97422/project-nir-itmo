@@ -191,10 +191,14 @@ If you use this work, please cite:
 
 ---
 
+## Presentation
+Is here:
+[https://docs.google.com/presentation/d/1bI4OWzxjS2cGWCLc1zEDrLR3FyrHSt8p0XT-CLiuGlg/edit?usp=sharing]
+
 ## Authors
 
 - **Anton Kovantsev** — ITMO University, Saint Petersburg, Russia
-- **Anna Cherkasskaya** — ITMO University, Saint Petersburg, Russia
+- **Andrei Nosov** — ITMO University, Saint Petersburg, Russia
 
 ## License
 
